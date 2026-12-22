@@ -1,7 +1,7 @@
 // Copia local de la app para que abra sin conexión.
 // Se abre siempre con la copia guardada (rápido y sin cobertura);
 // la versión nueva se baja por detrás y se ve en la siguiente apertura.
-const CACHE = "luz-v5";
+const CACHE = "luz-v6";
 const APP = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
   "bricolage-grotesque-latin-opsz-normal.woff2", "figtree-latin-400-normal.woff2", "figtree-latin-600-normal.woff2", "jetbrains-mono-latin-400-normal.woff2", "jetbrains-mono-latin-600-normal.woff2"];
 
@@ -18,17 +18,21 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Precios de Red Eléctrica: solo con internet, nunca se guardan
+  // Precios de Red Eléctrica: no pasan por aquí; la app guarda los últimos por su cuenta
   if (/ree\.es/.test(url.hostname)) return;
   // Páginas de la app: se abre AL INSTANTE con la copia guardada.
   // Por detrás se descarga la versión nueva, que se verá la próxima vez que se abra.
-  if (req.mode === "navigate") {
+  // Solo la propia página: si se abre un icono en una pestaña, no debe guardarse como si fuera la app.
+  const home = new URL(self.registration.scope).pathname;
+  if (req.mode === "navigate" && (url.pathname === home || url.pathname === home + "index.html")) {
+    let saved;
     const net = fetch(req, { cache: "no-store" }).then(r => {
       // Una respuesta que viene de una redirección no se guarda: Safari se niega a abrir la app con ella
-      if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(CACHE).then(c => c.put("index.html", copy)); }
+      if (r.ok && !r.redirected) { const copy = r.clone(); saved = caches.open(CACHE).then(c => c.put("index.html", copy)); }
       return r;
     });
-    e.waitUntil(net.catch(() => {}));
+    // Se espera también a que termine de guardarse
+    e.waitUntil(net.then(() => saved).catch(() => {}));
     e.respondWith(caches.open(CACHE).then(c => c.match("index.html")).then(hit => hit || net));
     return;
   }
