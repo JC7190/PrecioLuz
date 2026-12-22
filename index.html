@@ -141,7 +141,7 @@ form h2 { font: 700 1.05rem var(--font-display); margin: 0; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fields .full { grid-column: 1 / -1; }
 label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
-input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; }
+input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; font-size: 16px; /* menos de 16 px: Safari amplía la pantalla al escribir */ }
 .hint { font-size: .75rem; color: var(--muted); }
 .add { background: var(--accent); color: var(--surface); border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; }
 .add:hover { filter: brightness(1.08); }
@@ -216,7 +216,7 @@ footer a { color: inherit; }
 
 <script>
 // Súbelo en cada cambio que se publique: sale al pie de la app para saber qué versión tiene el móvil
-const VERSION = "1.4 · 16/11/26";
+const VERSION = "1.5 · 22/12/26";
 const TZ = "Europe/Madrid";
 const $ = id => document.getElementById(id);
 const DEFAULTS = [
@@ -254,8 +254,8 @@ const todayStr = () => madrid(Date.now()).date;
 const isTomorrow = ms => madrid(ms).date > todayStr();
 const durTxt = m => (Math.floor(m / 60) ? Math.floor(m / 60) + " h" : "") + (m % 60 ? (m >= 60 ? " " : "") + (m % 60) + " min" : "");
 const num = (v, d) => v.toFixed(d).replace(".", ",");
-// kWh con hasta 2 decimales y sin ceros sobrantes: 0,25 se queda en 0,25 (antes se redondeaba a 0,3 al editar)
-const kwhTxt = v => String(+v.toFixed(2)).replace(".", ",");
+// kWh con hasta 3 decimales (los mismos que se guardan) y sin ceros sobrantes: 0,125 se queda en 0,125 al editar
+const kwhTxt = v => String(+v.toFixed(3)).replace(".", ",");
 // Fecha en formato dd/mm/aa, hora de Madrid
 const fmtDate = ms => { const [y, m, d] = madrid(ms).date.split("-"); return `${d}/${m}/${y.slice(2)}`; };
 
@@ -299,6 +299,28 @@ async function fetchPrices() {
     const m = madrid(v.t);
     return { t: v.t, end, p: v.p, day: m.date, hm: m.hm, endHm: madrid(end).hm };
   });
+}
+
+// Los precios publicados se guardan en el móvil: así la app los enseña al instante y también sin conexión
+function savePrices() { try { localStorage.setItem("luz_prices", JSON.stringify(SLOTS.map(s => [s.t, s.end, s.p]))); } catch {} }
+function loadPrices() {
+  try {
+    return JSON.parse(localStorage.getItem("luz_prices"))
+      .filter(x => Array.isArray(x) && x.length === 3 && x.every(Number.isFinite) && x[1] > x[0])
+      .map(([t, end, p]) => { const m = madrid(t); return { t, end, p, day: m.date, hm: m.hm, endHm: madrid(end).hm }; })
+      .sort((a, b) => a.t - b.t);
+  } catch { return []; }
+}
+// Día entero, de 00:00 a 00:00 y sin huecos (vale también para los días de 23 y 25 horas)
+function dayFull(d) {
+  const day = SLOTS.filter(s => s.day === d);
+  return day.length > 0 && day[0].hm === "00:00" && day.at(-1).endHm === "00:00"
+    && day.every((s, i) => !i || s.t === day[i - 1].end);
+}
+// ¿Está ya todo lo publicado? Hoy entero y, desde las 20:15, también mañana. Si es así no hace falta pedir nada más
+function upToDate() {
+  const { date, hm } = madrid(Date.now());
+  return dayFull(date) && (hm < "20:15" || dayFull(addDays(date, 1)));
 }
 
 // ---------- Cálculo ----------
@@ -443,7 +465,9 @@ function renderList() {
     el.dataset.i = i;
     let when = `<div class="when-sub">Sin precios suficientes</div>`, foot = "";
     if (SLOTS.length) {
-      const { b, nowC } = best(it);
+      let { b, nowC } = best(it);
+      // Si esperar no ahorra ni medio céntimo, no compensa: se recomienda ponerlo ya
+      if (b && nowC != null && nowC - b.c <= 0.005) { const now = Date.now(); b = { st: now, en: now + it.min * 60e3, c: nowC }; }
       if (b) {
         const wait = Math.round((b.st - Date.now()) / 60e3);
         const isNow = wait < 5;
@@ -474,6 +498,8 @@ function renderList() {
 // ---------- Ordenar arrastrando (funciona con dedo y ratón) ----------
 let dragging = false;
 function startDrag(e, el) {
+  // Un segundo dedo o el botón derecho no empiezan otro arrastre
+  if (dragging || e.button !== 0) return;
   e.preventDefault();
   dragging = true;
   const box = $("list");
@@ -483,26 +509,34 @@ function startDrag(e, el) {
   let lastY = e.clientY, offset = 0;
   const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
   const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
     offset += ev.clientY - lastY; lastY = ev.clientY;
-    // Si se pasa de la mitad de la tarjeta vecina, se intercambian
-    const prev = el.previousElementSibling, next = el.nextElementSibling;
-    if (next && offset > next.offsetHeight / 2) { const h = next.offsetHeight + gap; box.insertBefore(next, el); offset -= h; }
-    else if (prev && offset < -prev.offsetHeight / 2) { const h = prev.offsetHeight + gap; box.insertBefore(el, prev); offset += h; }
+    // Se intercambia al recorrer la mitad del hueco (tarjeta + separación): con menos, volvía atrás y saltaba.
+    // Se mueve siempre la vecina: si se mueve la arrastrada, el navegador suelta el dedo o el ratón
+    for (;;) {
+      const prev = el.previousElementSibling, next = el.nextElementSibling;
+      const down = next ? next.offsetHeight + gap : 0, up = prev ? prev.offsetHeight + gap : 0;
+      if (next && offset > down / 2) { box.insertBefore(next, el); offset -= down; }
+      else if (prev && offset < -up / 2) { box.insertBefore(prev, el.nextSibling); offset += up; }
+      else break;
+    }
     el.style.transform = `translateY(${offset}px)`;
   };
-  const end = () => {
-    grip.removeEventListener("pointermove", move);
-    grip.removeEventListener("pointerup", end);
-    grip.removeEventListener("pointercancel", end);
+  const end = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", end);
+    window.removeEventListener("pointercancel", end);
     el.classList.remove("dragging"); el.style.transform = "";
     dragging = false;
     const order = [...box.children].map(c => +c.dataset.i);
     ITEMS = order.map(i => ITEMS[i]);
     saveItems(); renderList();
   };
-  grip.addEventListener("pointermove", move);
-  grip.addEventListener("pointerup", end);
-  grip.addEventListener("pointercancel", end);
+  // En window y no en el tirador: así se entera aunque se suelte fuera de él
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
 }
 
 // ---------- Formulario ----------
@@ -540,11 +574,12 @@ $("addForm").addEventListener("submit", e => {
   const name = $("fName").value.trim();
   // Solo números (1 / 1,5 / 0.25): antes "1,5abc" se aceptaba como 1,5
   const kwhRaw = $("fKwh").value.trim();
-  const kwh = /^(\d+([.,]\d*)?|[.,]\d+)$/.test(kwhRaw) ? +kwhRaw.replace(",", ".") : NaN;
+  const kwh = /^(\d+([.,]\d*)?|[.,]\d+)$/.test(kwhRaw) ? Math.round(kwhRaw.replace(",", ".") * 1000) / 1000 : NaN;
   const min = +$("fMin").value;
   let err = "";
   if (!name) err = "Ponle un nombre al aparato.";
-  else if (!(kwh > 0 && kwh <= 50)) err = "Escribe el consumo en kWh, por ejemplo 1,5.";
+  else if (isNaN(kwh)) err = "Escribe el consumo en kWh, por ejemplo 1,5.";
+  else if (!(kwh > 0 && kwh <= 50)) err = "El consumo tiene que estar entre 0,001 y 50 kWh.";
   $("formErr").hidden = !err; $("formErr").textContent = err;
   if (err) return;
   if (editing == null) ITEMS.push({ name, kwh, min });
@@ -578,9 +613,14 @@ async function load() {
   try {
     const slots = await fetchPrices();
     if (!slots.length) throw new Error("REE no devolvió precios");
-    SLOTS = slots; computeLevels(); pruneSlots();
+    // Los días que no vengan en esta respuesta se conservan (p. ej. si REE solo ha devuelto hoy y ya estaba mañana)
+    const days = new Set(slots.map(s => s.day));
+    SLOTS = [...SLOTS.filter(s => !days.has(s.day)), ...slots].sort((a, b) => a.t - b.t);
+    computeLevels(); pruneSlots(); savePrices();
     $("status").hidden = true;
   } catch (e) {
+    // Si ya está todo lo publicado, el fallo no afecta: ni aviso ni reintento
+    if (upToDate()) { $("status").hidden = true; render(); return; }
     $("status").hidden = false; $("status").className = "status err";
     $("status").textContent = (SLOTS.length ? "No se pudieron actualizar los precios" : "No se pudieron cargar los precios")
       + ` (${e.message}). Se reintenta solo en un minuto.`;
@@ -603,21 +643,23 @@ function tick() {
 }
 
 $("version").textContent = "Versión " + VERSION;
-$("todayDate").textContent = fmtDate(Date.now());
-renderList();
+// Primero lo guardado, al instante; después se actualiza por detrás
+SLOTS = loadPrices(); computeLevels(); pruneSlots();
+$("status").hidden = SLOTS.some(x => x.day === todayStr());
+render();
 refresh();
 setTimeout(tick, 60e3 - Date.now() % 60e3 + 50);
-setInterval(refresh, 30 * 60e3);
-// Al volver a la app (sobre todo instalada en el móvil) se repinta y se actualiza si los precios tienen más de 5 min
+setInterval(() => { if (!upToDate()) refresh(); }, 30 * 60e3);
+// Al volver a la app (sobre todo instalada en el móvil) se repinta y se actualiza si falta algún precio y han pasado más de 5 min
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   render();
-  if (Date.now() - lastTry > 5 * 60e3) refresh();
+  if (!upToDate() && Date.now() - lastTry > 5 * 60e3) refresh();
 });
 // Al recuperar la conexión se cargan los precios sin esperar
-window.addEventListener("online", () => refresh());
+window.addEventListener("online", () => { if (!upToDate()) refresh(); });
 
-// Guarda una copia de la app para que abra más rápido y sin conexión (los precios siempre necesitan internet)
+// Guarda una copia de la app para que abra más rápido y sin conexión
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
 }
