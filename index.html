@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F1F3F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1117" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <!-- Para instalarla en la pantalla de inicio del iPhone: icono, nombre y pantalla completa -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,173 +16,171 @@
 <title>Ahorro Luz</title>
 <meta name="description" content="La hora más barata del PVPC para poner cada aparato.">
 <style>
-/* Tipos de letra dentro de la app: no espera a internet para pintar */
-@font-face{font-family:"Bricolage Grotesque";src:url(bricolage-grotesque-latin-opsz-normal.woff2) format("woff2-variations");font-weight:200 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Figtree";src:url(figtree-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Figtree";src:url(figtree-latin-600-normal.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(jetbrains-mono-latin-600-normal.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
-</style>
-<style>
-/* Layout: una columna — precio de ahora, lista de aparatos con su mejor hora, formulario para añadir */
+/* Estilo tipo Apple (iOS). Una columna: precio de ahora, más barata/más cara, gráfica, aparatos y botón de añadir.
+   Azul = se puede tocar · verde/naranja/rojo = barata/media/cara · rojo también para quitar */
 :root {
-  --bg: #F1F3F6;
-  --surface: #FFFFFF;
-  --ink: #14181F;
-  --muted: #5E6878;
-  --line: #D9DEE6;
-  --accent: #2550D9;
-  --cheap: #1E8A52;
-  --mid: #C08A12;
-  --dear: #C8452F;
-  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
-  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  color-scheme: light;
+  --bg: #F2F2F7; --card: #FFFFFF; --ink: #000000; --muted: #58585D; --fill: #E6E6EB; --seg-on: #FFFFFF;
+  --line: rgba(60,60,67,.18); --shadow: 0 6px 24px rgba(0,0,0,.16);
+  --blue: #0064CF; --blue-btn: #0068D6; --red-btn: #DB261C; --red: #C4000F;
+  --green: #34C759; --green-text: #1B6E35; --warn: #FF9500; --warn-text: #8A4B00;
+  --dim: .32; /* barras no destacadas de la gráfica */
+  --font: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0E1117; --surface: #171B24; --ink: #E8ECF2; --muted: #93A0B2; --line: #283041;
-    --accent: #7D9BFF; --cheap: #4CC384; --mid: #E2B04A; --dear: #F07A63; color-scheme: dark;
+  :root {
+    --bg: #000000; --card: #1C1C1E; --ink: #FFFFFF; --muted: #AEAEB4; --fill: #2C2C2E; --seg-on: #636366;
+    --line: rgba(255,255,255,.16); --shadow: 0 6px 24px rgba(0,0,0,.5);
+    --blue: #4DA3FF; --blue-btn: #0A6FE0; --red-btn: #DD3027; --red: #FF6961;
+    --green: #30D158; --green-text: #30D158; --warn: #FF9F0A; --warn-text: #FFB340;
+    --dim: .42;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #0E1117; --surface: #171B24; --ink: #E8ECF2; --muted: #93A0B2; --line: #283041;
-  --accent: #7D9BFF; --cheap: #4CC384; --mid: #E2B04A; --dear: #F07A63; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; }
 body {
-  background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: calc(20px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); color: var(--ink); font: 16px/1.4 var(--font); -webkit-tap-highlight-color: transparent;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
-.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 20px; }
-button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+button { font: inherit; color: inherit; border: none; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-h1 { font: 800 1.9rem/1 var(--font-display); margin: 0; letter-spacing: -.01em; }
-.now { display: grid; gap: 6px; }
-.now-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.price { font: 800 2.6rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.price small { font: 400 .95rem var(--font-data); color: var(--muted); margin-left: 4px; }
-.tag { font: 600 .72rem var(--font-body); text-transform: uppercase; letter-spacing: .08em; padding: 3px 8px; border-radius: 4px; }
-.tag.cheap { color: var(--cheap); background: color-mix(in srgb, var(--cheap) 15%, transparent); }
-.tag.mid { color: var(--mid); background: color-mix(in srgb, var(--mid) 15%, transparent); }
-.tag.dear { color: var(--dear); background: color-mix(in srgb, var(--dear) 15%, transparent); }
-.extremes { display: flex; gap: 10px; flex-wrap: wrap; }
-.ext { flex: 1 1 140px; border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
-.ext.lo { background: color-mix(in srgb, var(--cheap) 14%, transparent); color: var(--cheap); }
-.ext.hi { background: color-mix(in srgb, var(--dear) 14%, transparent); color: var(--dear); }
-.ext-label { font: 600 .72rem var(--font-body); text-transform: uppercase; letter-spacing: .08em; }
-.ext-time { font: 800 clamp(1.2rem, 5.4vw, 1.6rem)/1.1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ext-price { font: 400 .8rem var(--font-data); }
-.chartbox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 10px; display: grid; gap: 8px; }
-.chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.chart-title { flex: 1 1 auto; min-width: 0; font: 600 .78rem var(--font-body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.daytabs { display: flex; flex-shrink: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.daytabs button { background: none; border: none; padding: 4px 12px; font-size: .82rem; color: var(--muted); }
-.daytabs button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-.chart svg { display: block; width: 100%; height: auto; }
+/* Cabecera */
+header { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; }
+h1 { margin: 0; font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
+.date { font-size: .9rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Tarjetas y textos */
+.card { background: var(--card); border-radius: 22px; padding: 14px 18px; min-width: 0; }
+.label { font-size: .88rem; font-weight: 500; color: var(--muted); }
+.big { font-size: clamp(2.4rem, 13vw, 3.3rem); line-height: 1.08; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.big small { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--muted); margin-left: 6px; }
+.note { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Precio de ahora */
+.now { display: grid; gap: 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tag { display: flex; align-items: center; gap: 7px; font-size: .9rem; font-weight: 600; }
+.tag::before, .ext .label::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.tag.cheap { color: var(--green-text); } .tag.cheap::before, .ext.lo .label::before { background: var(--green); }
+.tag.mid { color: var(--warn-text); } .tag.mid::before { background: var(--warn); }
+.tag.dear { color: var(--red); } .tag.dear::before, .ext.hi .label::before { background: var(--red-btn); }
+.extremes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ext .label { display: flex; align-items: center; gap: 7px; }
+.ext-time { font-size: clamp(1.02rem, 5.2vw, 1.3rem); line-height: 1.3; font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Gráfica */
+.segmented { display: flex; background: var(--fill); border-radius: 11px; padding: 3px; margin-top: 10px; }
+.segmented button { flex: 1 1 0; min-height: 38px; padding: 0 3px; border-radius: 9px; font-size: .86rem; font-weight: 500; }
+.segmented button[aria-pressed="true"] { background: var(--seg-on); font-weight: 600; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
+.chart-date { font-size: .88rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.chart { margin-top: 6px; }
+.chart svg { display: block; width: 100%; height: auto; font-family: var(--font); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart .hit { cursor: pointer; }
-.pick { font: 400 .82rem var(--font-data); color: var(--muted); text-align: center; min-height: 1.3em; }
+/* Etiqueta sobre la barra, con un halo del color de la tarjeta para leerla encima de otras barras */
+.chart .lab { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.lv-bar-cheap { fill: var(--green); } .lv-bar-mid { fill: var(--warn); } .lv-bar-dear { fill: var(--red-btn); }
+.pick { margin-top: 8px; text-align: center; min-height: 1.4em; }
 .pick b { color: var(--ink); font-weight: 600; }
-.lv-cheap { color: var(--cheap); font-weight: 600; }
-.lv-mid { color: var(--mid); font-weight: 600; }
-.lv-dear { color: var(--dear); font-weight: 600; }
-.titlebar { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.date { font: 600 1rem var(--font-data); color: var(--muted); font-variant-numeric: tabular-nums; }
-.soon { font: 400 .75rem var(--font-body); color: var(--muted); text-align: right; }
-.chart-date { font-family: var(--font-data); letter-spacing: 0; margin-left: 6px; color: var(--ink); }
-.status { font-size: .9rem; color: var(--muted); }
-.status.err { color: var(--dear); }
+.lv-cheap { color: var(--green-text); font-weight: 600; }
+.lv-mid { color: var(--warn-text); font-weight: 600; }
+.lv-dear { color: var(--red); font-weight: 600; }
 
+/* Avisos de carga y de error */
+.status { background: var(--card); border-radius: 22px; padding: 16px 18px; font-size: .95rem; color: var(--muted); }
+.status.err { color: var(--ink); box-shadow: inset 0 0 0 2px var(--warn); }
+
+/* Aparatos */
 .list { display: grid; gap: 10px; }
-.item {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  padding: 14px 16px 14px 8px; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center;
-}
-.item.dragging { position: relative; z-index: 5; box-shadow: 0 10px 28px rgba(10, 14, 20, .25); border-color: var(--accent); }
-.grip { grid-row: 1 / span 2; grid-column: 1; background: none; border: none; color: var(--muted); padding: 10px 6px; touch-action: none; cursor: grab; }
-.grip svg { width: 10px; height: 16px; display: block; }
-.grip:active { cursor: grabbing; color: var(--accent); }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; align-items: center; padding-bottom: 6px; }
+.item.dragging { position: relative; z-index: 5; box-shadow: var(--shadow); }
+.grip { grid-row: 1 / span 2; grid-column: 1; width: 44px; height: 48px; margin-left: -16px; margin-right: -8px; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; }
+.grip svg { width: 25px; height: 25px; display: block; }
+.grip:active { cursor: grabbing; color: var(--blue); }
 .item-name, .item-spec { grid-column: 2; }
-.actions { display: flex; gap: 14px; }
-.remove { background: none; border: none; color: var(--muted); font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
-.remove:hover, .remove.armed { color: var(--dear); }
-.item-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.item-spec { font: 400 .78rem var(--font-data); color: var(--muted); }
+.item-spec { align-self: start; }
+.item-name { align-self: end; font-size: 1.12rem; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .item-when { grid-row: 1 / span 2; grid-column: 3; text-align: right; }
-.time { font: 800 1.9rem/1 var(--font-display); color: var(--cheap); font-variant-numeric: tabular-nums; }
-.when-sub { font: 400 .78rem var(--font-data); color: var(--muted); }
-.item-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: .85rem; color: var(--muted); }
-.item-foot b { color: var(--ink); font-weight: 600; font-family: var(--font-data); }
+.time { font-size: 1.9rem; line-height: 1.08; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.time.ready { color: var(--green-text); }
+.item-foot { grid-column: 1 / -1; margin-top: 10px; }
+.item-foot b { color: var(--ink); font-weight: 600; }
+.item-foot .left, .item-when .line { display: block; }
+.actions { display: flex; gap: 10px; margin-top: 10px; border-top: .5px solid var(--line); padding-top: 6px; }
+.actions button { flex: 1 1 0; min-height: 44px; border-radius: 18px; font-size: .92rem; font-weight: 600; }
+.edit { color: var(--blue); }
+.remove { color: var(--red); }
+.remove.armed { background: var(--red-btn); color: #FFFFFF; }
+.empty { color: var(--muted); text-align: center; padding: 22px 18px; }
+@media (max-width: 380px) { .item .note { font-size: .8125rem; } }
 /* Pantallas estrechas (iPhone SE): la hora pasa debajo del nombre para no partir palabras */
 @media (max-width: 360px) {
-  .item { grid-template-columns: auto 1fr; }
-  .item-when { grid-row: auto; grid-column: 2; text-align: left; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .grip { grid-row: 1 / span 3; }
+  .item { grid-template-columns: auto minmax(0, 1fr); }
+  .item-when { grid-row: 3; grid-column: 2; text-align: left; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 }
-.edit { background: none; border: none; color: var(--muted); font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
-.edit:hover { color: var(--accent); }
-.empty { color: var(--muted); font-size: .9rem; text-align: center; padding: 16px; border: 1px dashed var(--line); border-radius: 12px; }
 
-form { display: grid; gap: 12px; }
-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 18px; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
-dialog::backdrop { background: rgba(10, 14, 20, .55); }
-.addbtn { background: none; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; color: var(--accent); font-weight: 600; }
-.addbtn:hover { border-color: var(--accent); }
-.dlg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.dlg-actions .spacer { flex: 1; }
-.cancel { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
-form h2 { font: 700 1.05rem var(--font-display); margin: 0; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Botones */
+.primary { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 58px; border-radius: 20px;
+  background: var(--blue-btn); color: #FFFFFF; font-size: 1.25rem; font-weight: 700; letter-spacing: -.015em; }
+.primary svg { width: 25px; height: 25px; }
+
+/* Formulario */
+dialog { border: none; border-radius: 22px; background: var(--card); color: var(--ink); padding: 18px; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+form { display: grid; gap: 14px; }
+h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; align-items: end; }
 .fields .full { grid-column: 1 / -1; }
-label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
-input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; font-size: 16px; /* menos de 16 px: Safari amplía la pantalla al escribir */ }
-.hint { font-size: .75rem; color: var(--muted); }
-.add { background: var(--accent); color: var(--surface); border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; }
-.add:hover { filter: brightness(1.08); }
-.formerr { color: var(--dear); font-size: .85rem; }
-footer { font-size: .76rem; color: var(--muted); }
-footer a { color: inherit; }
-.version { display: block; margin-top: 6px; font-family: var(--font-data); }
+label { display: grid; gap: 5px; font-size: .88rem; font-weight: 500; color: var(--muted); }
+/* Nunca menos de 16 px: Safari amplía la pantalla al escribir */
+input, select { font: 400 16px/1.4 var(--font); color: var(--ink); background-color: var(--fill); border: none; border-radius: 11px; padding: 0 12px; height: 46px; width: 100%; min-width: 0; margin: 0; appearance: none; -webkit-appearance: none; }
+input::placeholder { color: var(--muted); opacity: .75; }
+select { padding-right: 34px; background-repeat: no-repeat; background-position: right 10px center; background-size: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+.formerr { color: var(--red); font-size: .92rem; font-weight: 500; }
+.dlg-actions { display: flex; gap: 10px; }
+.dlg-actions button { flex: 1 1 0; min-height: 50px; border-radius: 18px; font-size: 1.05rem; font-weight: 600; }
+.cancel { background: var(--fill); color: var(--blue); }
+
+footer { padding: 6px 4px 0; font-size: .82rem; color: var(--muted); }
+footer a { color: var(--blue); }
+.version { display: block; margin-top: 6px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="titlebar"><h1>Ahorro Luz</h1><span class="date" id="todayDate"></span></div>
+  <header><h1>Ahorro Luz</h1><span class="date" id="todayDate"></span></header>
 
   <section class="now" id="now" hidden>
-    <div class="now-line">
-      <span class="price"><span id="nowPrice">–</span><small>€/kWh</small></span>
-      <span class="tag" id="nowTag"></span>
+    <div class="card">
+      <div class="row"><span class="label">Precio ahora</span><span class="tag" id="nowTag"></span></div>
+      <div class="big"><span id="nowPrice">–</span><small>€/kWh</small></div>
     </div>
     <div class="extremes">
-      <div class="ext lo"><span class="ext-label">Más barata</span><span class="ext-time" id="loTime">–</span><span class="ext-price" id="loPrice"></span></div>
-      <div class="ext hi"><span class="ext-label">Más cara</span><span class="ext-time" id="hiTime">–</span><span class="ext-price" id="hiPrice"></span></div>
+      <div class="card ext lo"><div class="label">Más barata</div><div class="ext-time" id="loTime">–</div><div class="note" id="loPrice"></div></div>
+      <div class="card ext hi"><div class="label">Más cara</div><div class="ext-time" id="hiTime">–</div><div class="note" id="hiPrice"></div></div>
     </div>
   </section>
 
-  <section class="chartbox" id="chartbox" hidden>
-    <div class="chart-head">
-      <span class="chart-title">Precio por horas <span class="chart-date" id="chartDate"></span></span>
-      <div class="daytabs" id="daytabs" hidden>
-        <button type="button" id="tabToday" aria-pressed="true">Hoy</button>
-        <button type="button" id="tabTomorrow" aria-pressed="false">Mañana</button>
-      </div>
-      <span class="soon" id="tomorrowSoon" hidden>Mañana: se publica a partir de las 20:15</span>
+  <section class="card" id="chartbox" hidden>
+    <div class="row"><span class="label">Precio por horas</span><span class="chart-date" id="chartDate"></span></div>
+    <div class="segmented" id="daytabs" hidden>
+      <button type="button" id="tabToday" aria-pressed="true">Hoy</button>
+      <button type="button" id="tabTomorrow" aria-pressed="false">Mañana</button>
     </div>
+    <div class="note" id="tomorrowSoon" hidden>Mañana: se publica a partir de las 20:15</div>
     <div class="chart" id="chart"></div>
-    <div class="pick" id="pick">Toca una barra para ver su precio</div>
+    <div class="pick note" id="pick">Toca una barra para ver su precio</div>
   </section>
   <div class="status" id="status" role="status">Cargando precios…</div>
 
   <section class="list" id="list" aria-live="polite"></section>
 
-  <button class="addbtn" id="openAdd" type="button">+ Añadir aparato</button>
+  <button class="primary" id="openAdd" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir aparato</button>
 
   <dialog id="dlg" aria-labelledby="dlgTitle">
     <form id="addForm" method="dialog" novalidate>
@@ -198,12 +196,11 @@ footer a { color: inherit; }
           <select id="fMin"></select>
         </label>
       </div>
-      <div class="hint">El consumo por uso suele venir en la etiqueta energética (kWh por ciclo). Si solo sabes la potencia: kW × horas.</div>
+      <div class="note">El consumo por uso suele venir en la etiqueta energética (kWh por ciclo). Si solo sabes la potencia: kW × horas.</div>
       <div class="formerr" id="formErr" role="alert" hidden></div>
       <div class="dlg-actions">
-        <span class="spacer"></span>
         <button class="cancel" id="fCancel" type="button">Cancelar</button>
-        <button class="add" id="fSave" type="submit">Añadir</button>
+        <button class="primary" id="fSave" type="submit">Añadir</button>
       </div>
     </form>
   </dialog>
@@ -216,7 +213,7 @@ footer a { color: inherit; }
 
 <script>
 // Súbelo en cada cambio que se publique: sale al pie de la app para saber qué versión tiene el móvil
-const VERSION = "1.5 · 22/12/26";
+const VERSION = "1.6 · 23/12/26";
 const TZ = "Europe/Madrid";
 const $ = id => document.getElementById(id);
 const DEFAULTS = [
@@ -403,7 +400,7 @@ function renderDay() {
 }
 
 function renderChart(day, mn, mx) {
-  const W = 520, H = 170, L = 34, R = 6, T = 10, B = 22;
+  const W = 340, H = 168, L = 30, R = 2, T = 18, B = 22; // casi a tamaño real en el móvil, para que se lean los números
   const n = day.length, bw = (W - L - R) / n;
   // Tope múltiplo de 0,02 para que la marca del medio sea exacta (antes salía 0,13 en vez de 0,125)
   const maxP = Math.max(Math.ceil(mx.p * 50) / 50, 0.02);
@@ -412,35 +409,35 @@ function renderChart(day, mn, mx) {
   for (let k = 0; k <= 2; k++) {
     const p = maxP * k / 2;
     g += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/>`;
-    g += `<text x="${L - 5}" y="${y(p) + 3}" text-anchor="end" font-size="9" fill="var(--muted)" font-family="var(--font-data)">${num(p, 2)}</text>`;
+    g += `<text x="${L - 5}" y="${y(p) + 4}" text-anchor="end" fill="var(--muted)">${num(p, 2)}</text>`;
   }
   const now = Date.now();
   const sel = day.find(s => s.t === pickedT);
   const focus = sel || day.find(s => s.t <= now && now < s.end); // barra destacada: la tocada o la actual
-  let hits = "";
+  let hits = "", labels = "";
   day.forEach((s, i) => {
     const x = L + i * bw;
     const isNow = s.t <= now && now < s.end;
     const isFocus = s === focus;
     // El resto de barras se apagan para que resalte la destacada
-    const op = !focus || isFocus ? 1 : .25;
+    const op = !focus || isFocus ? 1 : "var(--dim)";
     // La hora actual lleva siempre el borde, aunque se esté mirando otro tramo
-    if (isFocus || isNow) g += `<rect x="${(x - .5).toFixed(1)}" y="${(y(s.p) - 1.5).toFixed(1)}" width="${(bw + 1).toFixed(1)}" height="${(y(0) - y(s.p) + 1.5).toFixed(1)}" rx="2.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
-    g += `<rect x="${(x + 1).toFixed(1)}" y="${y(s.p).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(0) - y(s.p)).toFixed(1)}" rx="1.5" fill="var(--${level(s)})" opacity="${op}"/>`;
+    if (isFocus || isNow) g += `<rect x="${(x - .5).toFixed(1)}" y="${(y(s.p) - 1.5).toFixed(1)}" width="${(bw + 1).toFixed(1)}" height="${(y(0) - y(s.p) + 1.5).toFixed(1)}" rx="3.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+    g += `<rect x="${(x + 1).toFixed(1)}" y="${y(s.p).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(0) - y(s.p)).toFixed(1)}" rx="2.5" class="lv-bar-${level(s)}" style="opacity:${op}"/>`;
     if (isFocus) {
       const lab = sel ? num(s.p, 3) : "Ahora";
-      const lx = Math.min(Math.max(x + bw / 2, L + 14), W - R - 14);
-      g += `<text x="${lx}" y="${Math.max(y(s.p) - 4, 9)}" text-anchor="middle" font-size="9" fill="var(--ink)" font-weight="600" font-family="var(--font-data)">${lab}</text>`;
-    } else if (isNow) {
-      g += `<text x="${x + bw / 2}" y="${Math.max(y(s.p) - 4, 9)}" text-anchor="middle" font-size="9" fill="var(--muted)">Ahora</text>`;
+      const lx = Math.min(Math.max(x + bw / 2, L + 17), W - R - 17);
+      labels += `<text class="lab" x="${lx}" y="${y(s.p) - 6}" text-anchor="middle" fill="var(--ink)" font-weight="600">${lab}</text>`;
+    } else if (isNow && Math.abs(i - day.indexOf(focus)) * bw > 36) { // pegada a la tocada se pisarían los textos: queda el borde
+      labels += `<text class="lab" x="${Math.min(Math.max(x + bw / 2, L + 17), W - R - 17)}" y="${y(s.p) - 6}" text-anchor="middle" fill="var(--muted)">Ahora</text>`;
     }
     // Zona táctil de toda la altura para que sea fácil tocar con el dedo
     hits += `<rect class="hit" data-t="${s.t}" x="${x}" y="0" width="${bw}" height="${H}" fill="transparent"/>`;
     // Etiqueta cada 3 horas, solo en el tramo "en punto" (con tramos de 15 min salía 4 veces)
     const h = +s.hm.slice(0, 2);
-    if (h % 3 === 0 && s.hm.endsWith(":00")) g += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="var(--font-data)">${String(h).padStart(2, "0")}</text>`;
+    if (h % 3 === 0 && s.hm.endsWith(":00")) g += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" fill="var(--muted)">${String(h).padStart(2, "0")}</text>`;
   });
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Precio de la luz por horas">${g}${hits}</svg>`;
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Precio de la luz por horas">${g}${labels}${hits}</svg>`;
   $("pick").innerHTML = sel
     ? `<b>${sel.hm}–${sel.endHm}</b> · <b>${num(sel.p, 3)} €/kWh</b> · <span class="lv-${level(sel)}">${{ cheap: "Barata", mid: "Media", dear: "Cara" }[level(sel)]}</span>`
     : "Toca una barra para ver su precio";
@@ -458,12 +455,12 @@ $("tabTomorrow").onclick = () => { showTomorrow = true; pickedT = null; renderDa
 
 function renderList() {
   const box = $("list"); box.innerHTML = "";
-  if (!ITEMS.length) { box.innerHTML = `<div class="empty">No hay aparatos. Añade uno abajo.</div>`; return; }
+  if (!ITEMS.length) { box.innerHTML = `<div class="card empty">No hay aparatos. Añade uno abajo.</div>`; return; }
   ITEMS.forEach((it, i) => {
     const el = document.createElement("article");
-    el.className = "item";
+    el.className = "card item";
     el.dataset.i = i;
-    let when = `<div class="when-sub">Sin precios suficientes</div>`, foot = "";
+    let when = `<div class="note">Sin precios suficientes</div>`, foot = "";
     if (SLOTS.length) {
       let { b, nowC } = best(it);
       // Si esperar no ahorra ni medio céntimo, no compensa: se recomienda ponerlo ya
@@ -471,16 +468,16 @@ function renderList() {
       if (b) {
         const wait = Math.round((b.st - Date.now()) / 60e3);
         const isNow = wait < 5;
-        when = `<div class="time">${isNow ? "Ya" : madrid(b.st).hm}</div>
-                <div class="when-sub">${isNow ? "Es buen momento" : (isTomorrow(b.st) ? "Mañana" : "Hoy")} · Acaba ${madrid(b.en).hm}</div>`;
+        when = `<div class="time${isNow ? " ready" : ""}">${isNow ? "Ya" : madrid(b.st).hm}</div>
+                <div class="note">${isNow ? `<span class="line">Es buen momento</span>` : (isTomorrow(b.st) ? "Mañana" : "Hoy") + " · "}Acaba ${madrid(b.en).hm}</div>`;
         const save = nowC != null ? nowC - b.c : 0;
-        foot = `<div class="item-foot"><span>Coste <b>${num(b.c, 2)} €</b>${save > 0.005 ? ` · Ahorras <b>${num(save, 2)} €</b>` : ""}${!isNow ? ` · Tiempo restante para el ahorro <b>${Math.floor(wait / 60)}h${String(wait % 60).padStart(2, "0")}</b>` : ""}</span>
-                <span class="actions"><button class="edit" type="button">Editar</button><button class="remove" type="button">Quitar</button></span></div>`;
+        foot = `<div class="item-foot note"><span>Coste <b>${num(b.c, 2)} €</b>${save > 0.005 ? ` · Ahorras <b>${num(save, 2)} €</b>` : ""}${!isNow ? `<span class="left">Tiempo restante para el ahorro <b>${Math.floor(wait / 60)}h${String(wait % 60).padStart(2, "0")}</b></span>` : ""}</span>
+                <div class="actions"><button class="edit" type="button">Editar</button><button class="remove" type="button">Quitar</button></div></div>`;
       }
     }
-    if (!foot) foot = `<div class="item-foot"><span></span><span class="actions"><button class="edit" type="button">Editar</button><button class="remove" type="button">Quitar</button></span></div>`;
-    el.innerHTML = `<button class="grip" type="button" aria-label="Arrastrar para ordenar"><svg viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></g></svg></button><div class="item-name"></div><div class="item-when">${when}</div>
-      <div class="item-spec">${kwhTxt(it.kwh)}&nbsp;kWh · ${durTxt(it.min).replace(/ /g, "&nbsp;")}</div>${foot}`;
+    if (!foot) foot = `<div class="item-foot note"><div class="actions"><button class="edit" type="button">Editar</button><button class="remove" type="button">Quitar</button></div></div>`;
+    el.innerHTML = `<button class="grip" type="button" aria-label="Arrastrar para ordenar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><div class="item-name"></div><div class="item-when">${when}</div>
+      <div class="item-spec note">${kwhTxt(it.kwh)}&nbsp;kWh · ${durTxt(it.min).replace(/ /g, "&nbsp;")}</div>${foot}`;
     el.querySelector(".item-name").textContent = it.name;
     el.querySelector(".edit").onclick = () => openDialog(i);
     // Quitar pide un segundo toque para confirmar
