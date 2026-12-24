@@ -20,7 +20,9 @@
    Azul = se puede tocar · verde/naranja/rojo = barata/media/cara · rojo también para quitar */
 :root {
   --bg: #F2F2F7; --card: #FFFFFF; --ink: #000000; --muted: #58585D; --fill: #E6E6EB; --seg-on: #FFFFFF;
-  --line: rgba(60,60,67,.18); --shadow: 0 6px 24px rgba(0,0,0,.16);
+  --line: rgba(60,60,67,.18);
+  --glass: linear-gradient(rgba(255,255,255,.97), rgba(246,247,250,.93));
+  --rim: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255,255,255,.8), 0 0 0 .5px rgba(0,0,0,.22), 0 8px 26px rgba(0,0,0,.18);
   --blue: #0064CF; --blue-btn: #0068D6; --red-btn: #DB261C; --red: #C4000F;
   --green: #34C759; --green-text: #1B6E35; --warn: #FF9500; --warn-text: #8A4B00;
   --dim: .32; /* barras no destacadas de la gráfica */
@@ -30,7 +32,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000000; --card: #1C1C1E; --ink: #FFFFFF; --muted: #AEAEB4; --fill: #2C2C2E; --seg-on: #636366;
-    --line: rgba(255,255,255,.16); --shadow: 0 6px 24px rgba(0,0,0,.5);
+    --line: rgba(255,255,255,.16);
+    --glass: linear-gradient(rgba(62,62,67,.95), rgba(36,36,39,.94));
+    --rim: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 .5px rgba(0,0,0,.8), 0 8px 26px rgba(0,0,0,.5);
     --blue: #4DA3FF; --blue-btn: #0A6FE0; --red-btn: #DD3027; --red: #FF6961;
     --green: #30D158; --green-text: #30D158; --warn: #FF9F0A; --warn-text: #FFB340;
     --dim: .42;
@@ -59,6 +63,11 @@ h1 { margin: 0; font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; fon
 .big { font-size: clamp(2.4rem, 13vw, 3.3rem); line-height: 1.08; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .big small { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--muted); margin-left: 6px; }
 .note { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Acabado de cristal, solo para lo que flota: el formulario y la tarjeta que se arrastra. Sin desenfoque, para que vaya fluido.
+   Debajo lleva el color de tarjeta: si no, se transparenta el texto de detrás y cuesta leer */
+.floating { background: var(--glass), var(--card); box-shadow: var(--rim); border-radius: 28px; padding: 18px; }
+@media (prefers-color-scheme: dark) { .floating { --fill: rgba(255,255,255,.1); } } /* sobre el cristal oscuro, el relleno normal no se distingue */
 
 /* Precio de ahora */
 .now { display: grid; gap: 10px; }
@@ -96,7 +105,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; fon
 /* Aparatos */
 .list { display: grid; gap: 10px; }
 .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; align-items: center; padding-bottom: 6px; }
-.item.dragging { position: relative; z-index: 5; box-shadow: var(--shadow); }
+.item.dragging { position: relative; z-index: 5; background: var(--glass), var(--card); box-shadow: var(--rim); }
 .grip { grid-row: 1 / span 2; grid-column: 1; width: 44px; height: 48px; margin-left: -16px; margin-right: -8px; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; }
 .grip svg { width: 25px; height: 25px; display: block; }
 .grip:active { cursor: grabbing; color: var(--blue); }
@@ -129,7 +138,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; fon
 .primary svg { width: 25px; height: 25px; }
 
 /* Formulario */
-dialog { border: none; border-radius: 22px; background: var(--card); color: var(--ink); padding: 18px; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; box-shadow: var(--shadow); }
+dialog { border: none; color: var(--ink); width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
 dialog::backdrop { background: rgba(0,0,0,.5); }
 form { display: grid; gap: 14px; }
 h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
@@ -182,7 +191,7 @@ footer a { color: var(--blue); }
 
   <button class="primary" id="openAdd" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir aparato</button>
 
-  <dialog id="dlg" aria-labelledby="dlgTitle">
+  <dialog class="floating" id="dlg" aria-labelledby="dlgTitle">
     <form id="addForm" method="dialog" novalidate>
       <h2 id="dlgTitle">Añadir aparato</h2>
       <div class="fields">
@@ -213,7 +222,7 @@ footer a { color: var(--blue); }
 
 <script>
 // Súbelo en cada cambio que se publique: sale al pie de la app para saber qué versión tiene el móvil
-const VERSION = "1.6 · 23/12/26";
+const VERSION = "1.7 · 24/12/26";
 const TZ = "Europe/Madrid";
 const $ = id => document.getElementById(id);
 const DEFAULTS = [
