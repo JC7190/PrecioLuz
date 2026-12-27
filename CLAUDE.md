@@ -16,7 +16,9 @@ Se publica con GitHub Pages desde `main`: lo que se fusiona ahí llega al móvil
 
 ## Cómo probar
 
-En el navegador (Playwright), con respuestas de Red Eléctrica simuladas. Casos que hay que revisar (casi todos han fallado alguna vez):
+`node pruebas/pruebas.js` abre la app en un navegador con Red Eléctrica simulada y dice qué falla. Tiene que pasar antes de publicar.
+Si cambias algo que no cubren, añade su prueba en `pruebas/pruebas.js`. Con un texto detrás, solo se hacen las que lo lleven en el nombre.
+Casos que ya comprueban (casi todos han fallado alguna vez):
 
 - Paso de medianoche con la app abierta, y las 20:15, cuando se empiezan a pedir los precios de mañana.
 - Sin conexión, respuesta parcial (solo hoy), precios vacíos y Red Eléctrica sin contestar.
