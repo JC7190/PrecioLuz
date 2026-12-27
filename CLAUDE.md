@@ -29,3 +29,12 @@ Casos que ya comprueban (casi todos han fallado alguna vez):
 
 En cada cambio que se publique, subir a la vez `VERSION` en `index.html` (número y fecha) y `CACHE` en `sw.js`.
 Cada una lleva su propia numeración.
+
+## Dónde se trabaja
+
+GitHub es la única casa del proyecto, siempre en la rama `main`; lo que haya en los ordenadores son copias. Javi cambia
+entre móvil, torre y Mac, y se pierde si algo queda sin subir o en otra rama.
+
+- Al empezar: trae lo último de `main`. Si la copia tiene cambios sin subir, enséñaselos antes de tocar nada.
+- Al terminar, con las pruebas pasadas: únelo a `main`, súbelo y comprueba que está en GitHub.
+- Si queda a medias o espera su visto bueno: súbelo a una rama y dile cuál es y qué falta.
