@@ -12,6 +12,7 @@ Se publica con GitHub Pages desde `main`: lo que se fusiona ahí llega al móvil
   se descarta, porque saldría como la hora más barata.
 - Todas las fechas y horas se calculan en hora de Madrid con `madrid()`, no con la hora del móvil.
 - No cambiar los nombres `lash_items` y `luz_prices` de `localStorage`: ahí están los aparatos y los precios del usuario.
+- Si la app pasa a usar archivos nuevos (letras, fondos, imágenes), añádelos a la lista `APP` de `sw.js`: si no, faltan sin conexión.
 - `sw.js` solo borra copias que empiezan por `luz-`, porque otras apps de jc7190.github.io comparten ese espacio.
 
 ## Cómo probar
