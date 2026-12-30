@@ -29,7 +29,7 @@
   --solid: #3D3C39; /* color de la tarjeta sin transparencia: lo que flota y el halo de los textos de la gráfica */
   --window: linear-gradient(145deg, rgba(64,63,59,.95), rgba(44,43,41,.96) 48%, rgba(31,30,29,.97));
   --glass: linear-gradient(97deg, rgba(255,255,255,.15), rgba(255,255,255,.075) 36%, rgba(255,255,255,.14) 62%, rgba(255,255,255,.115));
-  --edge: rgba(255,255,255,.16); --edge-strong: rgba(255,255,255,.34); --bar: rgba(255,255,255,.2);
+  --edge: rgba(255,255,255,.16); --edge-strong: rgba(255,255,255,.34); --cheap: #A3D39A; --mid: #F3BC62; --dear: #F27F6D; /* barras y puntos de barata/media/cara */
   --veil: rgba(18,17,15,.66); --room: url(estilo/fondo.jpg);
   --shadow: 0 18px 50px rgba(0,0,0,.5);
   --window-rim: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.12), 0 30px 80px rgba(0,0,0,.45);
@@ -46,7 +46,7 @@
     --solid: #F9F6F0;
     --window: linear-gradient(145deg, rgba(247,242,231,.93), rgba(237,230,215,.94) 48%, rgba(226,217,199,.95));
     --glass: linear-gradient(97deg, rgba(255,255,255,.62), rgba(255,255,255,.4) 36%, rgba(255,255,255,.6) 62%, rgba(255,255,255,.52));
-    --edge: rgba(60,50,34,.16); --edge-strong: rgba(60,50,34,.4); --bar: #CFC5B1;
+    --edge: rgba(60,50,34,.16); --edge-strong: rgba(60,50,34,.4); --cheap: #57A35E; --mid: #E5A435; --dear: #CB4A38;
     --veil: rgba(240,233,219,.72); --room: url(estilo/fondo-claro.jpg);
     --shadow: 0 18px 50px rgba(80,64,40,.3);
     --window-rim: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255,255,255,.75), 0 30px 80px rgba(80,64,40,.28);
@@ -94,7 +94,7 @@ h2 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 400; }
 .big small { font-size: 15px; line-height: 1.3; font-weight: 400; letter-spacing: 0; margin: 7px 0 0 6px; }
 /* Punto de estado: verde barata, naranja media, rojo cara */
 .tag::before, .ext .label::before, .lv::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
-.cheap, .lo { --dot: var(--ok); } .mid { --dot: var(--warn); } .dear, .hi { --dot: var(--bad); }
+.cheap, .lo { --dot: var(--cheap); } .mid { --dot: var(--mid); } .dear, .hi { --dot: var(--dear); }
 .tag { display: inline-flex; align-items: center; gap: 7px; flex: none; font-size: 13px; padding: 6px 12px; border-radius: 99px; background: var(--dark); color: #FBF9F4; }
 @media (prefers-color-scheme: light) { .tag { color: #201E1A; } }
 .extremes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -110,15 +110,14 @@ h2 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 400; }
 .segmented #tabTomorrow[aria-pressed="true"] ~ i { transform: translateX(100%); }
 #tomorrowSoon { margin-top: 12px; }
 
-/* Gráfica: barra crema = la tocada o la de ahora; la tira de debajo dice si cada tramo es barato, medio o caro */
+/* Gráfica: el color de la barra dice si el tramo es barato, medio o caro; el borde marca la tocada y la de ahora */
 .chart { margin-top: 12px; }
 .chart svg { display: block; width: 100%; height: auto; font-family: var(--font); font-size: 12px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .chart .hit { cursor: pointer; }
 .chart .lab { paint-order: stroke; stroke: var(--solid); stroke-width: 4px; stroke-linejoin: round; font-weight: 400; }
-.chart .bar { fill: var(--bar); }
-.chart .bar.sel { fill: var(--cream); }
-.chart .bar.now { stroke: var(--cream); stroke-width: 1.5; }
-.chart .lv { fill: var(--dot); }
+.chart .bar { fill: var(--dot); }
+.chart .edge { fill: none; stroke: var(--ink); stroke-width: 1; }
+.chart .edge.sel { stroke-width: 2; }
 .pick { margin-top: 10px; text-align: center; min-height: 1.45em; }
 .pick b { color: var(--ink); font-weight: 500; }
 .pick .lv { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 400; }
@@ -464,7 +463,7 @@ function renderDay() {
 
 function renderChart(day, mn, mx) {
   // Se dibuja a tamaño real (1 unidad = 1 px), para que los números midan lo mismo en cualquier pantalla
-  const W = $("chart").clientWidth || 320, H = W > 460 ? 270 : 190, L = 34, R = 2, T = 20, B = 34;
+  const W = $("chart").clientWidth || 320, H = W > 460 ? 270 : 190, L = 34, R = 2, T = 22, B = 24;
   const n = day.length, bw = (W - L - R) / n;
   // Tope múltiplo de 0,02 para que la marca del medio sea exacta (antes salía 0,13 en vez de 0,125)
   const maxP = Math.max(Math.ceil(mx.p * 50) / 50, 0.02);
@@ -478,21 +477,23 @@ function renderChart(day, mn, mx) {
   const now = Date.now();
   const sel = day.find(s => s.t === pickedT);
   const focus = sel || day.find(s => s.t <= now && now < s.end); // barra destacada: la tocada o la actual
-  let hits = "", labels = "";
+  let hits = "", labels = "", edges = "";
   day.forEach((s, i) => {
     const x = L + i * bw;
     const isNow = s.t <= now && now < s.end;
     const isFocus = s === focus;
     const gap = Math.min(3, bw * .3), w = bw - gap, h0 = Math.max(y(0) - y(s.p), 2);
     // La hora actual lleva siempre el borde, aunque se esté mirando otro tramo
-    g += `<rect x="${(x + gap / 2).toFixed(1)}" y="${(y(0) - h0).toFixed(1)}" width="${w.toFixed(1)}" height="${h0.toFixed(1)}" rx="${Math.min(5, w / 3, h0 / 2).toFixed(1)}" class="bar${isFocus ? " sel" : isNow ? " now" : ""}"/>`;
-    g += `<rect x="${(x + gap / 2).toFixed(1)}" y="${y(0) + 6}" width="${w.toFixed(1)}" height="4" rx="${Math.min(2, w / 2).toFixed(1)}" class="lv ${level(s)}"/>`;
+    const bx = x + gap / 2, by = y(0) - h0, rx = Math.min(5, w / 3, h0 / 2);
+    g += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${w.toFixed(1)}" height="${h0.toFixed(1)}" rx="${rx.toFixed(1)}" class="bar ${level(s)}"/>`;
+    // El borde va encima de todas las barras, para que no lo tape la siguiente
+    if (isFocus || isNow) edges += `<rect x="${(bx - 1).toFixed(1)}" y="${(by - 1).toFixed(1)}" width="${(w + 2).toFixed(1)}" height="${(h0 + 2).toFixed(1)}" rx="${(rx + 1).toFixed(1)}" class="edge${isFocus ? " sel" : ""}"/>`;
     if (isFocus) {
       const lab = sel ? num(s.p, 3) : "Ahora";
       const lx = Math.min(Math.max(x + bw / 2, L + 19), W - R - 19);
-      labels += `<text class="lab" x="${lx}" y="${y(s.p) - 6}" text-anchor="middle" fill="var(--ink)">${lab}</text>`;
+      labels += `<text class="lab" x="${lx}" y="${y(s.p) - 7}" text-anchor="middle" fill="var(--ink)">${lab}</text>`;
     } else if (isNow && Math.abs(i - day.indexOf(focus)) * bw > 36) { // pegada a la tocada se pisarían los textos: queda el borde
-      labels += `<text class="lab" x="${Math.min(Math.max(x + bw / 2, L + 19), W - R - 19)}" y="${y(s.p) - 6}" text-anchor="middle" fill="var(--muted)">Ahora</text>`;
+      labels += `<text class="lab" x="${Math.min(Math.max(x + bw / 2, L + 19), W - R - 19)}" y="${y(s.p) - 7}" text-anchor="middle" fill="var(--muted)">Ahora</text>`;
     }
     // Zona táctil de toda la altura para que sea fácil tocar con el dedo
     hits += `<rect class="hit" data-t="${s.t}" x="${x}" y="0" width="${bw}" height="${H}" fill="transparent"/>`;
@@ -500,7 +501,7 @@ function renderChart(day, mn, mx) {
     const h = +s.hm.slice(0, 2);
     if (h % 3 === 0 && s.hm.endsWith(":00")) g += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle" fill="var(--muted)">${String(h).padStart(2, "0")}</text>`;
   });
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Precio de la luz por horas">${g}${labels}${hits}</svg>`;
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Precio de la luz por horas">${g}${edges}${labels}${hits}</svg>`;
   $("pick").innerHTML = sel
     ? `<b>${sel.hm}–${sel.endHm}</b> · <b>${num(sel.p, 3)} €/kWh</b> · <span class="lv ${level(sel)}">${{ cheap: "Barata", mid: "Media", dear: "Cara" }[level(sel)]}</span>`
     : "Toca una barra para ver su precio";
