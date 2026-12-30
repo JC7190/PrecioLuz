@@ -186,6 +186,14 @@ prueba('no se sale de la pantalla en ningún móvil', async p => {
   await sinDesbordar(p.page, 'Principal');
   await p.page.locator('#openAdd').click(); await sinDesbordar(p.page, 'Formulario');
 });
+prueba('los números de la gráfica se leen (12 px o más) en cualquier ancho, también al girar', async p => {
+  await abrir(p, { ree: () => respuesta(dia(HOY, curva)) }); await listo(p.page);
+  for (const width of [320, 390, 844, 1280]) {
+    await p.page.setViewportSize({ width, height: 700 });
+    await p.page.waitForFunction(() => { const s = document.querySelector('#chart svg'); return Math.abs(s.viewBox.baseVal.width - s.clientWidth) < 2; });
+    assert.ok(await p.page.evaluate(() => { const s = document.querySelector('#chart svg'); return parseFloat(getComputedStyle(s).fontSize) * s.clientWidth / s.viewBox.baseVal.width; }) >= 11.9, `a ${width} px`);
+  }
+});
 prueba('se abre sin conexión con la copia guardada', async ({ page, srv, url }) => {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; while (!navigator.serviceWorker.controller) await new Promise(r => setTimeout(r, 50)); });
@@ -196,6 +204,8 @@ prueba('se abre sin conexión con la copia guardada', async ({ page, srv, url })
 prueba('la copia sin conexión solo cita archivos que existen y no borra las de otras apps', async () => {
   const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
   for (const f of JSON.parse(sw.match(/const APP = (\[[^\]]*\])/)[1])) assert.ok(fs.existsSync(path.join(RAIZ, f)), `falta ${f}`);
+  const app = JSON.parse(sw.match(/const APP = (\[[^\]]*\])/)[1]);
+  for (const [, f] of fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').matchAll(/url\((estilo\/[^)]+)\)/g)) assert.ok(app.includes(f), `${f} no está en la copia sin conexión`);
   assert.match(sw, /startsWith\("luz-"\)/);
 });
 

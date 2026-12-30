@@ -1,8 +1,9 @@
 // Copia local de la app para que abra sin conexión.
 // Se abre siempre con la copia guardada (rápido y sin cobertura);
 // la versión nueva se baja por detrás y se ve en la siguiente apertura.
-const CACHE = "luz-v9";
-const APP = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
+const CACHE = "luz-v10";
+const APP = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+  "estilo/fondo.jpg", "estilo/fondo-claro.jpg", "estilo/lexend-300.woff2", "estilo/lexend-400.woff2", "estilo/lexend-500.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
@@ -35,7 +36,7 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open(CACHE).then(c => c.match("index.html")).then(hit => hit || net));
     return;
   }
-  // Resto (iconos): copia guardada primero, y se guarda lo nuevo
+  // Resto (iconos, fondos y letras): copia guardada primero, y se guarda lo nuevo
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
     if (r.ok || r.type === "opaque") { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return r;
